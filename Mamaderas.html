@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mamaderas</title>
+<meta name="claude:search" content="Aplicación simple para registrar las mamaderas de un bebé. Con un botón se guarda la hora y la cantidad en ml (de 30 a 210) y se calcula cuándo toca la próxima, 3 horas después. Muestra cuenta regresiva e historial del día. Parecida a un tracker de lactancia o biberón.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap">
+<style>
+:root{
+  --bg:#E8F3F6; --card:#FFFFFF; --ink:#16324A; --muted:#5C7487; --line:#D3E3E9;
+  --accent:#1F7A8C; --accent-ink:#FFFFFF; --soft:#D7EDF2; --warn:#F2B84B; --warn-ink:#3A2A05;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1E29; --card:#17303F; --ink:#EAF4F8; --muted:#9DB5C3; --line:#26485B;
+    --accent:#4FC0D4; --accent-ink:#06222B; --soft:#1E4254; --warn:#F2B84B; --warn-ink:#2A1D02;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1E29; --card:#17303F; --ink:#EAF4F8; --muted:#9DB5C3; --line:#26485B;
+  --accent:#4FC0D4; --accent-ink:#06222B; --soft:#1E4254; --warn:#F2B84B; --warn-ink:#2A1D02;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.45}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px}
+h1{font-size:1.1rem;margin:4px 4px 0;font-weight:700;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
+.next{text-align:center;padding:26px 20px}
+.next small{display:block;color:var(--muted);font-weight:700;font-size:.95rem}
+.time{font-size:4.6rem;font-weight:900;letter-spacing:-.02em;line-height:1.05;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.day{font-size:1rem;color:var(--muted);min-height:1.4em}
+.pill{display:inline-block;margin-top:12px;padding:7px 16px;border-radius:999px;background:var(--soft);font-weight:700}
+.pill.due{background:var(--warn);color:var(--warn-ink)}
+.empty .time{color:var(--line)}
+label.title{display:block;font-weight:700;margin-bottom:12px}
+.amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.amounts button{font:inherit;font-weight:700;padding:14px 0;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.amounts button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.amounts button:last-child{grid-column:auto}
+.go{width:100%;font:inherit;font-size:1.3rem;font-weight:900;padding:22px 16px;border:0;border-radius:20px;background:var(--accent);color:var(--accent-ink);cursor:pointer;transition:transform .12s}
+.go:active{transform:scale(.98)}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:3px}
+.go small{display:block;font-weight:700;font-size:.9rem;opacity:.85;margin-top:2px}
+.alt{width:100%;font:inherit;font-weight:700;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.alt[aria-expanded="true"]{background:var(--soft)}
+.other{display:grid;gap:12px}
+.other[hidden]{display:none}
+.other label{font-weight:700}
+.other input[type="time"]{font:inherit;font-size:1.6rem;font-weight:900;width:100%;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.other .hint{margin:0;color:var(--muted);font-size:.92rem}
+.other .save{font:inherit;font-weight:900;font-size:1.1rem;padding:16px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.head b{font-size:1.05rem}
+.head span{color:var(--muted);font-size:.95rem}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .t{font-weight:900;font-size:1.25rem;font-variant-numeric:tabular-nums;min-width:4.2rem}
+li .a{flex:1;color:var(--muted);font-weight:700}
+li .d{font:inherit;background:none;border:0;color:var(--muted);font-size:1.3rem;padding:6px 10px;cursor:pointer;border-radius:10px}
+li .d:hover{background:var(--soft)}
+.none{color:var(--muted);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:360px){.time{font-size:3.8rem}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mamaderas</h1>
+
+  <section class="card next empty" id="next" aria-live="polite">
+    <small id="nextLabel">Próxima mamadera</small>
+    <div class="time" id="nextTime">--:--</div>
+    <div class="day" id="nextDay">Todavía no registraste ninguna</div>
+    <span class="pill" id="pill" hidden></span>
+  </section>
+
+  <section class="card">
+    <label class="title" id="amtLabel">Cantidad</label>
+    <div class="amounts" role="group" aria-labelledby="amtLabel" id="amounts"></div>
+  </section>
+
+  <button class="go" id="go" type="button">Registrar mamadera ahora<small id="goSub">150 ml</small></button>
+
+  <button class="alt" id="otherToggle" type="button" aria-expanded="false" aria-controls="otherBox">Registrar en otro horario</button>
+  <section class="card other" id="otherBox" hidden>
+    <label for="otherTime">¿A qué hora fue?</label>
+    <input type="time" id="otherTime" step="60">
+    <p class="hint">Si la hora es posterior a la actual, se anota como de ayer.</p>
+    <button class="save" id="otherSave" type="button">Guardar mamadera de 150 ml</button>
+  </section>
+
+  <section class="card">
+    <div class="head"><b>Hoy</b><span id="summary"></span></div>
+    <ul id="list"></ul>
+    <p class="none" id="none">Cuando registres la primera, va a aparecer acá.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var INTERVAL = 3 * 60 * 60 * 1000;
+  var OPTIONS = [30,60,90,120,150,180,210];
+  var amount = 150;
+  var feeds = []; // { id, at (ms), ml } — solo en memoria
+
+  var $ = function(id){ return document.getElementById(id); };
+  var fmtTime = new Intl.DateTimeFormat('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
+
+  function pad(n){ return n < 10 ? '0'+n : ''+n; }
+  function hm(ms){ var d = new Date(ms); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function sameDay(a,b){ return new Date(a).toDateString() === new Date(b).toDateString(); }
+
+  function dayLabel(ms){
+    var now = Date.now();
+    if (sameDay(ms, now)) return 'hoy';
+    if (sameDay(ms, now + 86400000)) return 'mañana';
+    if (sameDay(ms, now - 86400000)) return 'ayer';
+    return new Date(ms).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'short'});
+  }
+
+  function human(ms){
+    var m = Math.round(ms / 60000);
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h === 0) return r + ' min';
+    return h + ' h ' + (r ? r + ' min' : '');
+  }
+
+  function buildOptions(){
+    var box = $('amounts');
+    box.innerHTML = '';
+    OPTIONS.forEach(function(v){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = v + ' ml';
+      b.setAttribute('aria-pressed', v === amount ? 'true' : 'false');
+      b.addEventListener('click', function(){ amount = v; buildOptions(); syncAmount(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderNext(){
+    var card = $('next');
+    if (!feeds.length){
+      card.classList.add('empty');
+      $('nextTime').textContent = '--:--';
+      $('nextDay').textContent = 'Todavía no registraste ninguna';
+      $('pill').hidden = true;
+      return;
+    }
+    card.classList.remove('empty');
+    var last = feeds[0];
+    var due = last.at + INTERVAL;
+    $('nextTime').textContent = hm(due);
+    $('nextDay').textContent = 'Última: ' + hm(last.at) + ' · ' + last.ml + ' ml' + (sameDay(due, Date.now()) ? '' : ' · toca ' + dayLabel(due));
+    var pill = $('pill');
+    pill.hidden = false;
+    var diff = due - Date.now();
+    if (diff > 0){
+      pill.className = 'pill';
+      pill.textContent = 'Faltan ' + human(diff);
+    } else {
+      pill.className = 'pill due';
+      pill.textContent = diff > -60000 ? 'Ya toca' : 'Ya toca (hace ' + human(-diff) + ')';
+    }
+  }
+
+  function renderList(){
+    var ul = $('list');
+    ul.innerHTML = '';
+    var today = feeds.filter(function(f){ return sameDay(f.at, Date.now()); });
+    $('none').hidden = feeds.length > 0;
+    var total = today.reduce(function(s,f){ return s + f.ml; }, 0);
+    $('summary').textContent = today.length ? today.length + (today.length === 1 ? ' toma · ' : ' tomas · ') + total + ' ml' : '';
+    feeds.forEach(function(f){
+      var li = document.createElement('li');
+      var t = document.createElement('span'); t.className = 't'; t.textContent = hm(f.at);
+      var a = document.createElement('span'); a.className = 'a';
+      a.textContent = f.ml + ' ml' + (sameDay(f.at, Date.now()) ? '' : ' · ' + dayLabel(f.at));
+      var d = document.createElement('button'); d.type = 'button'; d.className = 'd';
+      d.setAttribute('aria-label', 'Borrar registro de las ' + hm(f.at)); d.textContent = '✕';
+      d.addEventListener('click', function(){
+        feeds = feeds.filter(function(x){ return x.id !== f.id; });
+        renderAll(); toast('Registro borrado');
+      });
+      li.appendChild(t); li.appendChild(a); li.appendChild(d);
+      ul.appendChild(li);
+    });
+  }
+
+  function renderAll(){ renderNext(); renderList(); }
+
+  var toastTimer;
+  function toast(msg){
+    var el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+  }
+
+  function syncAmount(){
+    $('goSub').textContent = amount + ' ml';
+    $('otherSave').textContent = 'Guardar mamadera de ' + amount + ' ml';
+  }
+
+  function addFeed(at){
+    feeds.push({ id: at + '-' + Math.random().toString(36).slice(2,6), at: at, ml: amount });
+    feeds.sort(function(a,b){ return b.at - a.at; });
+    renderAll();
+    var latest = feeds[0].at;
+    toast('Registrado: ' + amount + ' ml a las ' + hm(at) + '. Próxima a las ' + hm(latest + INTERVAL));
+  }
+
+  $('go').addEventListener('click', function(){ addFeed(Date.now()); });
+
+  function setOther(open){
+    $('otherBox').hidden = !open;
+    $('otherToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open){
+      $('otherTime').value = hm(Date.now());
+      $('otherTime').focus();
+    }
+  }
+  $('otherToggle').addEventListener('click', function(){
+    setOther($('otherBox').hidden);
+  });
+
+  $('otherSave').addEventListener('click', function(){
+    var v = $('otherTime').value;
+    if (!v){ toast('Elegí una hora'); return; }
+    var p = v.split(':');
+    var d = new Date();
+    d.setHours(parseInt(p[0],10), parseInt(p[1],10), 0, 0);
+    var at = d.getTime();
+    if (at > Date.now() + 60000) at -= 86400000;
+    addFeed(at);
+    setOther(false);
+  });
+
+  buildOptions();
+  renderAll();
+  setInterval(renderNext, 15000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) renderAll(); });
+})();
+</script>
+</body>
+</html>
